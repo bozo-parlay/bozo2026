@@ -273,7 +273,7 @@
         </button>
       </form>
 
-      <p class="text-center text-xs text-slate-400 font-mono">Version: 3.14</p>
+      <p class="text-center text-xs text-slate-400 font-mono">Version: 3.17</p>
     </div>
   </div>
 
@@ -927,8 +927,8 @@
       <ul class="space-y-2.5 text-xs text-slate-300 leading-relaxed list-disc list-inside">
         <li><strong>Eligible Games:</strong> Weekly picks must be for Sunday or Monday NFL games.</li>
         <li><strong>Odds Floor Restriction:</strong> No pick can be made on odds <span id="rules-odds-floor-text" class="text-amber-400 font-medium">lower than -375</span> (e.g., -400 or -450 is illegal).</li>
-        <li><strong>Submission Deadline:</strong> Picks must be submitted by <span class="text-amber-400 font-medium">noon on Saturday</span>.</li>
-        <li><strong>Forfeiture Penalty:</strong> Failure to submit a bet by noon on Saturday results in an <span class="text-rose-400 font-medium">automatic Bozo designation</span> for the following week. Admins can force-assign this bozo manually to bypass voting.</li>
+        <li><strong>Submission Deadline:</strong> Picks must be submitted by <span class="text-amber-400 font-medium">5pm on Saturday</span> unless specified by the weekly Bozo.</li>
+        <li><strong>Forfeiture Penalty:</strong> Failure to submit a bet by the deadline (Saturday at 5pm unless adjusted by the current Bozo) results in an <span class="text-rose-400 font-medium">automatic Bozo designation</span> for the following week. Admins can force-assign this bozo manually to bypass voting.</li>
         <li><strong>Automatic Single-Loss Rule:</strong> If exactly 1 bet loses while all other settled bets win, that sole loser automatically becomes the Bozo (no vote required).</li>
         <li><strong>Voting Process:</strong> When multiple bets lose, the Bozo is selected by blind group vote. Identities and final counts reveal once all votes are cast.</li>
         <li><strong>Role & Payout Access:</strong> Only League Admins or the current Slate Bozo can set the stake amount ($20 minimum) or update leg outcomes.</li>
@@ -5043,6 +5043,10 @@ function setActiveTab(tab) {
       for (let i = slates.length - 1; i >= 0; i--) {
         const s = slates[i];
         const revealed = isAnonymityLifted(s);
+        // Comments stay secret until voting is fully complete for that
+        // slate (same moment anonymity lifts). Without this, a slate with
+        // votes still outstanding leaked its comments here early.
+        if (!revealed) continue;
         (s.voteComments || []).forEach(c => {
           const key = `${s.id}:${c.target}`;
           if (!groups[key]) {
