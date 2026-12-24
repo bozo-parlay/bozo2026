@@ -273,7 +273,7 @@
         </button>
       </form>
 
-      <p class="text-center text-xs text-slate-400 font-mono">Version: 3.17</p>
+      <p class="text-center text-xs text-slate-400 font-mono">Version: 3.18</p>
     </div>
   </div>
 
@@ -4814,6 +4814,38 @@ function setActiveTab(tab) {
       return count >= 2 ? { person: last, count } : null;
     }
 
+    // Win/loss streaks shown next to names in the standings. Fully derived
+    // from existing slate data, so every past week is "backfilled"
+    // automatically. Only slates whose voting is complete count - same rule
+    // as the W-L record - so a streak can never reveal an anonymous pick
+    // result early. A member with no graded leg in a slate is skipped.
+    const STREAK_MIN_DISPLAY = 3;
+
+    function computePickStreaks() {
+      const result = {};
+      LEAGUE_MEMBERS.forEach(m => {
+        let type = null, count = 0;
+        for (let i = slates.length - 1; i >= 0; i--) {
+          const sl = slates[i];
+          if (!isSlateVoteComplete(sl)) continue;
+          const leg = sl.legs.find(l => l.bettor === m && (l.status === 'Win' || l.status === 'Loss'));
+          if (!leg) continue;
+          if (type === null) { type = leg.status; count = 1; }
+          else if (leg.status === type) count++;
+          else break;
+        }
+        result[m] = { type, count };
+      });
+      return result;
+    }
+
+    function streakBadgeHtml(st) {
+      if (!st || !st.type || st.count < STREAK_MIN_DISPLAY) return '';
+      return st.type === 'Win'
+        ? ` <span class="text-orange-400 text-xs font-medium whitespace-nowrap" title="${st.count} wins in a row">🔥${st.count}</span>`
+        : ` <span class="text-sky-300 text-xs font-medium whitespace-nowrap" title="${st.count} losses in a row">❄️${st.count}</span>`;
+    }
+
     function renderStandings() {
       let stats = {};
       LEAGUE_MEMBERS.forEach(m => {
@@ -4837,6 +4869,8 @@ function setActiveTab(tab) {
         }
       });
 
+      const streaks = computePickStreaks();
+
       const sortedMembers = [...LEAGUE_MEMBERS].sort((a, b) => {
         const sa = stats[a], sb = stats[b];
         const settledA = sa.wins + sa.losses;
@@ -4852,7 +4886,7 @@ function setActiveTab(tab) {
       const isDesktopViewport = window.matchMedia('(min-width: 1024px)').matches;
       const signature = isDesktopViewport + '|' + sortedMembers.map(m => {
         const s = stats[m];
-        return `${m}:${s.picks}:${s.wins}:${s.losses}:${s.bozos}`;
+        return `${m}:${s.picks}:${s.wins}:${s.losses}:${s.bozos}:${streaks[m].type}${streaks[m].count}`;
       }).join(',');
       if (signature === lastStandingsSignature) return;
       lastStandingsSignature = signature;
@@ -4862,7 +4896,7 @@ function setActiveTab(tab) {
       // resize triggers a rebuild for desktop/mobile layout reasons.
       const dataSignature = sortedMembers.map(m => {
         const s = stats[m];
-        return `${m}:${s.picks}:${s.wins}:${s.losses}:${s.bozos}`;
+        return `${m}:${s.picks}:${s.wins}:${s.losses}:${s.bozos}:${streaks[m].type}${streaks[m].count}`;
       }).join(',');
       const lastUpdatedEl = document.getElementById('standings-last-updated');
       if (lastUpdatedEl && dataSignature !== lastStandingsDataSignature) {
@@ -4912,7 +4946,7 @@ function setActiveTab(tab) {
           tr.className = "hover:bg-slate-800/40 transition";
           tr.innerHTML = `
             <td class="p-3 text-slate-600 font-mono">${displayRank}</td>
-            <td class="p-3 font-medium text-white">${m}</td>
+            <td class="p-3 font-medium text-white">${m}${streakBadgeHtml(streaks[m])}</td>
             <td class="p-3">${s.picks}</td>
             <td class="p-3 font-medium">${s.wins}-${s.losses}</td>
             <td class="p-3 font-medium ${winPct >= 50 ? 'text-emerald-400' : 'text-slate-300'}">${winPct}%</td>
@@ -4927,7 +4961,7 @@ function setActiveTab(tab) {
           <div class="flex items-center gap-3 min-w-0">
             <span class="text-slate-600 font-mono text-xs w-4 shrink-0">${displayRank}</span>
             <div class="min-w-0">
-              <p class="font-medium text-white text-sm truncate">${m}</p>
+              <p class="font-medium text-white text-sm truncate">${m}${streakBadgeHtml(streaks[m])}</p>
               <p class="text-[11px] text-slate-400">${s.picks} picks · ${s.wins}-${s.losses} (<span class="${winPct >= 50 ? 'text-emerald-400' : 'text-slate-400'}">${winPct}%</span>)</p>
             </div>
           </div>
