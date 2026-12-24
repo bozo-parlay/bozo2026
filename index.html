@@ -273,7 +273,7 @@
         </button>
       </form>
 
-      <p class="text-center text-xs text-slate-400 font-mono">Version: 3.18</p>
+      <p class="text-center text-xs text-slate-400 font-mono">Version: 3.19</p>
     </div>
   </div>
 
@@ -4842,8 +4842,8 @@ function setActiveTab(tab) {
     function streakBadgeHtml(st) {
       if (!st || !st.type || st.count < STREAK_MIN_DISPLAY) return '';
       return st.type === 'Win'
-        ? ` <span class="text-orange-400 text-xs font-medium whitespace-nowrap" title="${st.count} wins in a row">🔥${st.count}</span>`
-        : ` <span class="text-sky-300 text-xs font-medium whitespace-nowrap" title="${st.count} losses in a row">❄️${st.count}</span>`;
+        ? ` <span class="text-orange-400 text-xs font-medium whitespace-nowrap" title="${st.count} wins in a row">🔥${st.count}W</span>`
+        : ` <span class="text-sky-300 text-xs font-medium whitespace-nowrap" title="${st.count} losses in a row">❄️${st.count}L</span>`;
     }
 
     function renderStandings() {
